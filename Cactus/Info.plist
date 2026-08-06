@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AppGroupID</key>
+	<string>$(APP_GROUP_ID)</string>
+	<key>CFBundleDisplayName</key>
+	<string>$(APP_DISPLAY_NAME)</string>
+	<key>CFBundleExecutable</key>
+	<string>Cactus</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Cactus</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSFamilyControlsUsageDescription</key>
+	<string>Cactus uses Screen Time to block distracting apps and websites based on your rules.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict/>
+	</dict>
+	<!-- ADD YOUR OWN — the long-press home-screen quick action. Commented out
+	     because it opens support mail, and `AppConfiguration.supportEmail` is
+	     empty here: a live shortcut that does nothing is worse than no
+	     shortcut. Set the address, uncomment this, and keep
+	     `UIApplicationShortcutItemType` identical to
+	     `AppConfiguration.contactShortcutType` — iOS matches them by string.
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>mail</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Tell us how we could help</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Not working for you?</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.example.cactus.contactUs</string>
+		</dict>
+	</array>
+	-->
+	<!-- A flat colour, no launch image: the repo ships no artwork. Add a
+	     `UIImageName` key pointing at an imageset in Assets.xcassets to put a
+	     mark on the launch screen. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<false/>
+	</dict>
+	<key>UIStatusBarHidden</key>
+	<false/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

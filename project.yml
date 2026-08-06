@@ -1,0 +1,296 @@
+name: Cactus
+options:
+  # CHANGE ME — your own reverse-DNS prefix. It has to match the App IDs you
+  # register in the Apple Developer portal, and it appears again in every
+  # target's PRODUCT_BUNDLE_IDENTIFIER and APP_GROUP_ID below.
+  bundleIdPrefix: com.example.cactus
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26"
+  createIntermediateGroups: true
+
+settings:
+  SWIFT_VERSION: "5.9"
+  # Bump HERE, not in Xcode — the project file is regenerated from this file,
+  # and a bump made only in Xcode's UI is silently reverted by the next
+  # `xcodegen generate`.
+  MARKETING_VERSION: "1.0"
+  CURRENT_PROJECT_VERSION: "1"
+  GENERATE_INFOPLIST_FILE: NO
+  # NO so the StripFinderDetritus script (below) may write xattrs on the built
+  # bundle. The project has no other script phases.
+  ENABLE_USER_SCRIPT_SANDBOXING: NO
+  STRING_CATALOG_GENERATE_SYMBOLS: YES
+  # CHANGE ME — your 10-character Apple Developer Team ID, from
+  # developer.apple.com → Membership. Left blank on purpose so no team is
+  # baked into the repo; Xcode will refuse to sign until you set it. Prefer
+  # keeping it out of git entirely: create a `Local.xcconfig` with
+  # `DEVELOPMENT_TEAM = ABCDE12345` and point `configFiles` at it, or set it
+  # in Xcode's Signing & Capabilities pane after generating the project.
+  DEVELOPMENT_TEAM: ""
+
+schemes:
+  Cactus:
+    build:
+      targets:
+        Cactus: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+
+# Finder stamps `com.apple.FinderInfo` onto bundles it displays (e.g. a Finder
+# window left open on the Products folder), and codesign then refuses to sign:
+# "resource fork, Finder information, or similar detritus not allowed".
+# Every target strips that metadata right before its signing step.
+targetTemplates:
+  # Cactus is iPhone-only — never published for iPad. This must sit at TARGET
+  # level: xcodegen writes its own universal ("1,2") default onto every iOS
+  # target, which overrides a project-level setting, so a project-level pin
+  # is silently ignored on regeneration. Every target carries this template.
+  IPhoneOnly:
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+
+  StripFinderDetritus:
+    postBuildScripts:
+      - name: Strip Finder detritus before signing
+        basedOnDependencyAnalysis: false
+        script: |
+          xattr -rd com.apple.FinderInfo  "$CODESIGNING_FOLDER_PATH" 2>/dev/null || true
+          xattr -rd com.apple.ResourceFork "$CODESIGNING_FOLDER_PATH" 2>/dev/null || true
+          find "$CODESIGNING_FOLDER_PATH" -name .DS_Store -delete 2>/dev/null || true
+
+targets:
+
+  # ── Main App ──────────────────────────────────────────────────────────────
+
+  Cactus:
+    templates: [StripFinderDetritus, IPhoneOnly]
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    # Finder metadata on the app bundle makes codesign refuse it outright —
+    # "resource fork, Finder information, or similar detritus not allowed" —
+    # and takes the build down with it. Nothing in the build produces it;
+    # Finder does, to the .app itself, the moment anything browses or tags
+    # DerivedData. Codesign is the last thing a target does, so a post-build
+    # sweep still lands before it.
+    #
+    # The script needs `ENABLE_USER_SCRIPT_SANDBOXING: NO` on this target (see
+    # settings below), because a sandboxed phase may only touch paths it
+    # declares — and the app bundle is the one path this phase can't declare:
+    # as an input it makes a cycle, as an output it collides with the target
+    # that builds it. The flag stays YES everywhere else.
+    postBuildScripts:
+      - name: Strip Finder metadata before signing
+        script: /usr/bin/xattr -cr "$CODESIGNING_FOLDER_PATH"
+        basedOnDependencyAnalysis: false
+    # ADD YOUR OWN — this build ships no app icon. Drop an Icon Composer
+    # bundle (or a classic AppIcon set in Assets.xcassets) in here, then set
+    # `ASSETCATALOG_COMPILER_APPICON_NAME` per configuration below. For an
+    # Icon Composer `.icon` bundle you also need to list it as its own source:
+    #
+    #   - path: Cactus/AppIcon.icon
+    #     type: folder.iconcomposer.icon
+    #     buildPhase: resources
+    #
+    # and exclude it from the `Cactus` source path above, or xcodegen compiles
+    # its contents as loose resources.
+    sources:
+      - path: Cactus
+        excludes:
+          - "**/*.entitlements"
+    settings:
+      base:
+        INFOPLIST_FILE: Cactus/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Cactus/Cactus.entitlements
+        # Empty, not absent: Xcode defaults this to "AppIcon" and then fails
+        # the build looking for an icon set that isn't here. Set it to your
+        # icon's name once you add one (see the note above `sources`).
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # Only so the xattr sweep above can reach the bundle. This target has
+        # exactly one script phase and it is that one line; the other three
+        # targets keep the project-wide YES.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+      # CHANGE ME — the four IDs below, in every target. Debug and Release
+      # carry separate identities so a dev build can sit on the same phone as
+      # a store build without sharing its App Group (and therefore its rules).
+      # The App Group must be registered in the Apple Developer portal and
+      # enabled on all five App IDs, or the extensions read empty storage.
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.dev
+          APP_GROUP_ID: group.com.example.cactus.dev
+          APP_DISPLAY_NAME: Cactus Dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus
+          APP_GROUP_ID: group.com.example.cactus
+          APP_DISPLAY_NAME: Cactus
+    entitlements:
+      path: Cactus/Cactus.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: DeviceActivity.framework
+      - target: CactusDeviceActivityMonitor
+      - target: CactusShieldConfiguration
+      - target: CactusShieldAction
+      - target: CactusShare
+
+  # ── DeviceActivity Monitor Extension ─────────────────────────────────────
+
+  CactusDeviceActivityMonitor:
+    templates: [StripFinderDetritus, IPhoneOnly]
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: CactusDeviceActivityMonitor
+        excludes:
+          - "**/*.entitlements"
+      - path: Cactus/Models/CactusRule.swift
+      - path: Cactus/Models/AppGroupStore.swift
+      - path: Cactus/Models/ShieldPlan.swift
+    settings:
+      base:
+        INFOPLIST_KEY_CFBundleDisplayName: Cactus
+        INFOPLIST_FILE: CactusDeviceActivityMonitor/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CactusDeviceActivityMonitor/CactusDeviceActivityMonitor.entitlements
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.dev.deviceactivitymonitor
+          APP_GROUP_ID: group.com.example.cactus.dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.deviceactivitymonitor
+          APP_GROUP_ID: group.com.example.cactus
+    entitlements:
+      path: CactusDeviceActivityMonitor/CactusDeviceActivityMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - sdk: DeviceActivity.framework
+      - sdk: ManagedSettings.framework
+      - sdk: FamilyControls.framework
+
+  # ── Share Extension (add a website to a rule from Safari) ────────────────
+
+  CactusShare:
+    templates: [StripFinderDetritus, IPhoneOnly]
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: CactusShare
+        excludes:
+          - "**/*.entitlements"
+      - path: Cactus/Models/CactusRule.swift
+      - path: Cactus/Models/AppGroupStore.swift
+      # AppGroupStore reads the self-exempt state, which is declared here.
+      - path: Cactus/Models/ShieldPlan.swift
+      - path: Cactus/Copy.swift
+      - path: Cactus/DesignSystem.swift
+    settings:
+      base:
+        INFOPLIST_FILE: CactusShare/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CactusShare/CactusShare.entitlements
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.dev.share
+          APP_GROUP_ID: group.com.example.cactus.dev
+          APP_DISPLAY_NAME: Cactus Dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.share
+          APP_GROUP_ID: group.com.example.cactus
+          APP_DISPLAY_NAME: Cactus
+    entitlements:
+      path: CactusShare/CactusShare.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - sdk: ManagedSettings.framework
+      - sdk: FamilyControls.framework
+
+  # ── Shield Configuration Extension ───────────────────────────────────────
+
+  CactusShieldConfiguration:
+    templates: [StripFinderDetritus, IPhoneOnly]
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: CactusShieldConfiguration
+        excludes:
+          - "**/*.entitlements"
+      - path: Cactus/Assets.xcassets
+      - path: Cactus/Models/CactusRule.swift
+      - path: Cactus/Models/AppGroupStore.swift
+      - path: Cactus/Models/ShieldPlan.swift
+      - path: Cactus/Copy.swift
+    settings:
+      base:
+        INFOPLIST_KEY_CFBundleDisplayName: Cactus
+        INFOPLIST_FILE: CactusShieldConfiguration/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CactusShieldConfiguration/CactusShieldConfiguration.entitlements
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.dev.shieldconfiguration
+          APP_GROUP_ID: group.com.example.cactus.dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.shieldconfiguration
+          APP_GROUP_ID: group.com.example.cactus
+    entitlements:
+      path: CactusShieldConfiguration/CactusShieldConfiguration.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - sdk: ManagedSettings.framework
+      - sdk: ManagedSettingsUI.framework
+      - sdk: FamilyControls.framework
+
+  # ── Shield Action Extension ───────────────────────────────────────────────
+
+  CactusShieldAction:
+    templates: [StripFinderDetritus, IPhoneOnly]
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: CactusShieldAction
+        excludes:
+          - "**/*.entitlements"
+      - path: Cactus/Models/CactusRule.swift
+      - path: Cactus/Models/AppGroupStore.swift
+      - path: Cactus/Models/ShieldPlan.swift
+    settings:
+      base:
+        INFOPLIST_KEY_CFBundleDisplayName: Cactus
+        INFOPLIST_FILE: CactusShieldAction/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CactusShieldAction/CactusShieldAction.entitlements
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.dev.shieldaction
+          APP_GROUP_ID: group.com.example.cactus.dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: com.example.cactus.shieldaction
+          APP_GROUP_ID: group.com.example.cactus
+    entitlements:
+      path: CactusShieldAction/CactusShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - sdk: ManagedSettings.framework
+      - sdk: FamilyControls.framework
