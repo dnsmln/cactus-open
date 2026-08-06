@@ -106,5 +106,25 @@ Cactus is made by **[Kiln](https://kiln.page)**.
 
 ## License
 
-Not yet chosen. Until a `LICENSE` file lands here, default copyright applies
-and nobody has permission to use, copy, or redistribute this code.
+[GPL-3.0-only](LICENSE). Use it, study it, change it, ship it — but anything
+you distribute has to carry its complete source under the same license.
+
+One trap specific to iOS: GPL 3 forbids piling extra restrictions on top of
+the freedoms it grants, and the App Store's DRM and per-device limits are
+exactly that. A GPL build is not something you can put on the App Store —
+this is what got VLC pulled from it in 2010. Sideload, or run it on your own
+devices.
+
+The App Store build of Cactus is not this code, and is not GPL. That isn't a
+loophole: the license is a grant to everyone else and leaves the copyright
+holder's own rights untouched, so Kiln ships a proprietary build while this
+base stays free. Qt and MySQL have worked this way for decades.
+
+**Pull requests aren't accepted**, for that same reason — merged code would
+be GPL-only and could never ship in the App Store build. Issues, bug reports
+and questions are welcome, and what needs fixing gets fixed.
+
+The GPL covers the code, not the brand. The name "Cactus" and the Kiln marks
+aren't licensed; ship your fork under your own name.
+
+Copyright © 2026 Kiln.
