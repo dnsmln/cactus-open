@@ -4,7 +4,7 @@ A small iOS app that blocks apps and websites on a schedule. You pick what to
 block, which days, and what hours. It runs in the background and gets out of
 your way.
 
-This is the open-source release of [Cactus](https://kiln.page), made by
+This is the open-source release of [Cactus](https://cactusblock.com/), made by
 **[Kiln](https://kiln.page)**.
 
 ## What's here
